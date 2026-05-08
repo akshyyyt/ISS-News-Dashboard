@@ -57,24 +57,23 @@ export function useNewsData() {
         }
       }
 
-      const apiKey = import.meta.env.VITE_NEWS_API_KEY;
-      if (!apiKey) {
-        console.warn("No VITE_NEWS_API_KEY provided. Using mock data.");
-        setArticles(MOCK_NEWS);
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ data: MOCK_NEWS, timestamp: Date.now() }));
-        setIsLoading(false);
-        if (forceRefresh) addToast('News refreshed (Mock Data)', 'info');
-        return;
-      }
-
-      const res = await fetch(`https://newsapi.org/v2/everything?q=International%20Space%20Station&sortBy=publishedAt&pageSize=20&apiKey=${apiKey}`);
+      // Using Spaceflight News API which doesn't require an API key and supports CORS
+      const res = await fetch(`https://api.spaceflightnewsapi.net/v4/articles/?limit=20`);
       if (!res.ok) throw new Error('Failed to fetch news');
       const json = await res.json();
       
-      const validArticles = (json.articles || []).filter(a => a.title && a.title !== '[Removed]');
+      const mappedArticles = (json.results || []).map(article => ({
+        title: article.title,
+        source: { name: article.news_site },
+        author: article.news_site,
+        publishedAt: article.published_at,
+        description: article.summary,
+        url: article.url,
+        urlToImage: article.image_url
+      }));
       
-      setArticles(validArticles);
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ data: validArticles, timestamp: Date.now() }));
+      setArticles(mappedArticles);
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ data: mappedArticles, timestamp: Date.now() }));
       
       if (forceRefresh) addToast('News refreshed', 'success');
 
